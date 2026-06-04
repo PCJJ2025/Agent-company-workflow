@@ -1,4 +1,8 @@
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { AppError } from "./errors.mjs";
+
+const execFileAsync = promisify(execFile);
 
 function basicAuthHeader(email, apiToken) {
   return `Basic ${Buffer.from(`${email}:${apiToken}`).toString("base64")}`;
@@ -359,6 +363,88 @@ export class FeishuWebhookAdapter {
   }
 }
 
+// 通过本机已登录的 lark-cli 把通知发到飞书（私聊指定 open_id 或群 chat_id）。
+// 目标在 .env 配置：LARK_NOTIFY_USER_ID=ou_xxx 或 LARK_NOTIFY_CHAT_ID=oc_xxx（二选一）。
+export class LarkCliNotificationAdapter {
+  constructor({ userId, chatId, bin = "lark-cli", identity = "bot", execImpl = execFileAsync } = {}) {
+    this.userId = userId;
+    this.chatId = chatId;
+    this.bin = bin;
+    this.identity = identity;
+    this.exec = execImpl;
+  }
+
+  formatText(notification) {
+    return [
+      `📌 ${notification.subject || "未命名通知"}`,
+      `渠道：${notification.channel || "default"}`,
+      `接收方：${(notification.recipients || []).join("、") || "未指定"}`,
+      "",
+      notification.message || ""
+    ].join("\n");
+  }
+
+  async send(notification) {
+    const target = this.chatId
+      ? ["--chat-id", this.chatId]
+      : this.userId
+        ? ["--user-id", this.userId]
+        : null;
+    if (!target) {
+      throw new AppError("Lark notify target not configured", {
+        code: "LARK_TARGET_MISSING",
+        statusCode: 500,
+        details: { hint: "设置 LARK_NOTIFY_USER_ID 或 LARK_NOTIFY_CHAT_ID" }
+      });
+    }
+
+    const args = [
+      "im",
+      "+messages-send",
+      ...target,
+      "--text",
+      this.formatText(notification),
+      "--as",
+      this.identity,
+      "--format",
+      "json"
+    ];
+
+    let stdout;
+    try {
+      ({ stdout } = await this.exec(this.bin, args, { maxBuffer: 1024 * 1024 }));
+    } catch (error) {
+      throw new AppError("Lark CLI notification failed", {
+        code: "LARK_SYNC_FAILED",
+        statusCode: 502,
+        details: { message: error.message, stderr: error.stderr, stdout: error.stdout }
+      });
+    }
+
+    let payload = {};
+    try {
+      payload = JSON.parse(stdout);
+    } catch {
+      // 非 JSON 输出按成功处理（极少数情况），但记录原文
+    }
+    const messageId = payload?.data?.message_id;
+    if (payload && payload.ok === false) {
+      throw new AppError("Lark CLI notification rejected", {
+        code: "LARK_SYNC_FAILED",
+        statusCode: 502,
+        details: { payload }
+      });
+    }
+
+    return {
+      synced: true,
+      driver: "lark-cli",
+      target: this.chatId ? { chatId: this.chatId } : { userId: this.userId },
+      messageId
+    };
+  }
+}
+
 export function createIntegrationAdapters(options = {}) {
   const jiraConfig = {
     baseUrl: options.jira?.baseUrl || process.env.JIRA_BASE_URL,
@@ -397,12 +483,19 @@ export function createIntegrationAdapters(options = {}) {
       : new NoopJiraAdapter();
 
   const notifications =
-    notificationDriver === "feishu-webhook"
-      ? new FeishuWebhookAdapter({
-          webhookUrl: options.feishu?.webhookUrl || process.env.FEISHU_WEBHOOK_URL,
-          fetchImpl: options.fetchImpl || globalThis.fetch
+    notificationDriver === "lark-cli"
+      ? new LarkCliNotificationAdapter({
+          userId: options.lark?.userId || process.env.LARK_NOTIFY_USER_ID,
+          chatId: options.lark?.chatId || process.env.LARK_NOTIFY_CHAT_ID,
+          bin: options.lark?.bin || process.env.LARK_CLI_BIN || "lark-cli",
+          identity: options.lark?.identity || process.env.LARK_NOTIFY_IDENTITY || "bot"
         })
-      : new NoopFeishuAdapter();
+      : notificationDriver === "feishu-webhook"
+        ? new FeishuWebhookAdapter({
+            webhookUrl: options.feishu?.webhookUrl || process.env.FEISHU_WEBHOOK_URL,
+            fetchImpl: options.fetchImpl || globalThis.fetch
+          })
+        : new NoopFeishuAdapter();
 
   return {
     tracker,
