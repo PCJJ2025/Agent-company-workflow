@@ -1,0 +1,22 @@
+{
+  "name": "agent-company",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "pg": "^8.13.1"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "cli": "node src/cli.mjs",
+    "demo": "node src/server.mjs --demo",
+    "test": "node --test tests/platform.test.mjs",
+    "test:postgres": "RUN_POSTGRES_INTEGRATION=1 DATABASE_URL=postgres://agent_company:agent_company@127.0.0.1:54329/agent_company node --test tests/postgres.integration.test.mjs",
+    "jira:project:create": "node scripts/jira-project.mjs create --file data/jira-project.create.json",
+    "jira:project:update": "node scripts/jira-project.mjs update --file data/jira-project.update.json",
+    "db:up": "docker compose up -d postgres",
+    "db:down": "docker compose down",
+    "db:logs": "docker compose logs -f postgres",
+    "db:migrate": "DATABASE_URL=${DATABASE_URL:-postgres://agent_company:agent_company@127.0.0.1:54329/agent_company} node scripts/migrate-postgres.mjs"
+  }
+}

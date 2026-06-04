@@ -1,0 +1,625 @@
+[
+  {
+    "id": "kb-req-template",
+    "title": "需求受理标准模板",
+    "summary": "需求单必须包含背景、目标、范围、验收标准、截止时间、依赖项。",
+    "tags": [
+      "requirements",
+      "template",
+      "prd"
+    ],
+    "body": "所有需求在进入技术评审前，必须补齐背景、业务目标、影响范围、验收标准、截止时间、依赖系统、影响团队和业务 owner。字段缺失时，Agent 只能补问，不得直接分发开发任务。",
+    "docType": "template",
+    "ownerRole": "product_manager_business_owner",
+    "sensitivity": "internal",
+    "updatedAt": "2026-05-01",
+    "knowledgeCategory": "需求与PRD",
+    "contentType": "文档",
+    "integrationTarget": "none",
+    "governanceType": "none"
+  },
+  {
+    "id": "kb-prd-outline",
+    "title": "PRD 草稿结构规范",
+    "summary": "PRD 草稿至少包含业务背景、目标、范围、验收标准、风险与依赖。",
+    "tags": [
+      "requirements",
+      "prd",
+      "documentation"
+    ],
+    "body": "PRD 输出分为背景、目标、范围、验收标准、风险、依赖、里程碑七段。涉及跨部门流程时，需要额外写清输入方、输出方、审批节点和人工接管条件。",
+    "docType": "guide",
+    "ownerRole": "product_manager_business_owner",
+    "sensitivity": "internal",
+    "updatedAt": "2026-05-03",
+    "knowledgeCategory": "需求与PRD",
+    "contentType": "文档",
+    "integrationTarget": "none",
+    "governanceType": "none"
+  },
+  {
+    "id": "kb-story-breakdown",
+    "title": "需求拆解与子任务规则",
+    "summary": "跨部门需求至少拆分为评审、研发、测试三个子任务。",
+    "tags": [
+      "requirements",
+      "tracker",
+      "workflow"
+    ],
+    "body": "需求受理后默认创建技术评审、研发拆解和测试准备三个任务。涉及设计或运维时，额外补充设计评审和发布准备任务。子任务应绑定同一父需求，并保留统一截止时间。",
+    "docType": "playbook",
+    "ownerRole": "project_manager",
+    "sensitivity": "internal",
+    "updatedAt": "2026-05-05",
+    "knowledgeCategory": "需求与PRD",
+    "contentType": "文档",
+    "integrationTarget": "none",
+    "governanceType": "none"
+  },
+  {
+    "id": "kb-acceptance-rules",
+    "title": "验收标准写法规范",
+    "summary": "验收标准必须可验证、可量化、可观察。",
+    "tags": [
+      "requirements",
+      "qa",
+      "acceptance"
+    ],
+    "body": "验收标准不得写成“尽快上线”或“体验更好”这类模糊描述，应明确成功率、完成时间、覆盖范围或质量门槛。Agent 发现验收标准不可验证时，需要先补问再继续流程。",
+    "docType": "guide",
+    "ownerRole": "qa",
+    "sensitivity": "internal",
+    "updatedAt": "2026-05-08",
+    "knowledgeCategory": "需求与PRD",
+    "contentType": "文档",
+    "integrationTarget": "none",
+    "governanceType": "none"
+  },
+  {
+    "id": "kb-blocker-policy",
+    "title": "阻塞升级策略",
+    "summary": "接口未定、设计未冻结、环境异常、第三方依赖超时都要进入阻塞升级流程。",
+    "tags": [
+      "blocker",
+      "risk",
+      "workflow"
+    ],
+    "body": "阻塞超过 24 小时，或影响多个团队，或影响客户交付时，Agent 需要自动升级并同步项目经理与产品经理。接口未定归类为 api_definition_pending，设计未定归类为 design_not_finalized，环境异常归类为 environment_failure。",
+    "docType": "policy",
+    "ownerRole": "project_manager",
+    "sensitivity": "internal",
+    "updatedAt": "2026-05-10",
+    "knowledgeCategory": "项目协同",
+    "contentType": "文档",
+    "integrationTarget": "none",
+    "governanceType": "none"
+  },
+  {
+    "id": "kb-dependency-playbook",
+    "title": "跨团队依赖管理手册",
+    "summary": "跨团队依赖必须记录 owner、截止时间、风险等级和升级路径。",
+    "tags": [
+      "project",
+      "dependency",
+      "risk"
+    ],
+    "body": "所有跨团队依赖都必须有责任人、承诺时间和回退方案。超过 SLA 未响应时，Agent 应先催办，再升级到依赖方主管或项目负责人。",
+    "docType": "playbook",
+    "ownerRole": "project_manager",
+    "sensitivity": "internal",
+    "updatedAt": "2026-05-12",
+    "knowledgeCategory": "项目协同",
+    "contentType": "文档",
+    "integrationTarget": "none",
+    "governanceType": "none"
+  },
+  {
+    "id": "kb-summary-policy",
+    "title": "项目周报结构",
+    "summary": "周报应包含进展、风险、阻塞、待决策事项和下周计划。",
+    "tags": [
+      "summary",
+      "report",
+      "project",
+      "risk"
+    ],
+    "body": "进展汇总需要同时统计任务状态、延期数量、阻塞数量和需要管理层决策的事项。周报正文必须区分事实、风险和建议，不要把未确认信息写成结论。",
+    "docType": "template",
+    "ownerRole": "project_manager",
+    "sensitivity": "internal",
+    "updatedAt": "2026-05-14",
+    "knowledgeCategory": "项目协同",
+    "contentType": "文档",
+    "integrationTarget": "none",
+    "governanceType": "none"
+  },
+  {
+    "id": "kb-risk-reporting",
+    "title": "风险周报口径",
+    "summary": "风险周报优先汇报阻塞、延期、客户影响和高风险变更。",
+    "tags": [
+      "summary",
+      "risk",
+      "report"
+    ],
+    "body": "对外部依赖、延期风险、客户投诉、高风险变更，应放在周报前半部分。若风险未定级，Agent 可以建议等级，但最终口径由项目经理确认。",
+    "docType": "guide",
+    "ownerRole": "project_manager",
+    "sensitivity": "internal",
+    "updatedAt": "2026-05-15",
+    "knowledgeCategory": "项目协同",
+    "contentType": "文档",
+    "integrationTarget": "none",
+    "governanceType": "none"
+  },
+  {
+    "id": "kb-release-checklist",
+    "title": "发布前检查清单",
+    "summary": "发布必须确认测试通过、监控就绪、回滚方案、审批完成和变更窗口。",
+    "tags": [
+      "release",
+      "checklist",
+      "approval"
+    ],
+    "body": "高风险发布禁止自动放行。缺失审批、监控、回滚方案或测试结果时，必须阻止上线并通知发布负责人。变更窗口未确认时，不得进入发布步骤。",
+    "docType": "checklist",
+    "ownerRole": "release_manager",
+    "sensitivity": "internal",
+    "updatedAt": "2026-05-18",
+    "knowledgeCategory": "发布与审批",
+    "contentType": "文档",
+    "integrationTarget": "none",
+    "governanceType": "none"
+  },
+  {
+    "id": "kb-rollback-runbook",
+    "title": "发布回滚 Runbook",
+    "summary": "每次发布前都要有明确回滚触发条件和责任人。",
+    "tags": [
+      "release",
+      "runbook",
+      "ops"
+    ],
+    "body": "回滚方案要说明回滚命令、影响范围、数据库兼容性和通知对象。Agent 发现 rollbackReady 为 false 时，必须阻断发布并生成补齐任务。",
+    "docType": "runbook",
+    "ownerRole": "ops",
+    "sensitivity": "internal",
+    "updatedAt": "2026-05-19",
+    "knowledgeCategory": "发布与审批",
+    "contentType": "文档",
+    "integrationTarget": "none",
+    "governanceType": "none"
+  },
+  {
+    "id": "kb-approval-matrix",
+    "title": "高风险动作审批矩阵",
+    "summary": "发布、删除、越权访问和敏感变更都需要双人审批或职责分离。",
+    "tags": [
+      "approval",
+      "security",
+      "release"
+    ],
+    "body": "请求人不能审批自己的高风险动作。发布门禁需要另一位发布负责人批准，涉及删除和敏感数据导出时，需要系统管理员或对应 owner 二次确认。",
+    "docType": "policy",
+    "ownerRole": "release_manager",
+    "sensitivity": "internal",
+    "updatedAt": "2026-05-20",
+    "knowledgeCategory": "发布与审批",
+    "contentType": "文档",
+    "integrationTarget": "none",
+    "governanceType": "approval"
+  },
+  {
+    "id": "kb-security-policy",
+    "title": "企业 Agent 权限边界",
+    "summary": "敏感操作必须二次确认，不得越权审批或读取敏感数据。",
+    "tags": [
+      "security",
+      "permissions",
+      "compliance"
+    ],
+    "body": "审批、发布、删除、敏感数据访问属于高风险动作。Agent 可以生成建议，但最终动作必须保留可审计的人工确认。普通员工不得查看他部门敏感资料，也不得代替主管做审批。",
+    "docType": "policy",
+    "ownerRole": "legal",
+    "sensitivity": "restricted",
+    "updatedAt": "2026-05-21",
+    "knowledgeCategory": "安全与合规",
+    "contentType": "文档",
+    "integrationTarget": "none",
+    "governanceType": "audit"
+  },
+  {
+    "id": "kb-sensitive-data",
+    "title": "敏感数据分级规范",
+    "summary": "薪资、合同、客户隐私、源代码和安全事件数据都属于敏感信息。",
+    "tags": [
+      "security",
+      "data",
+      "compliance"
+    ],
+    "body": "L1 为普通协作数据，L2 为部门敏感，L3 为跨部门敏感，L4 为高风险敏感。Agent 返回结果时必须按调用方权限过滤，不能把 L4 信息写到普通群通知里。",
+    "docType": "policy",
+    "ownerRole": "legal",
+    "sensitivity": "restricted",
+    "updatedAt": "2026-05-22",
+    "knowledgeCategory": "安全与合规",
+    "contentType": "系统数据",
+    "integrationTarget": "none",
+    "governanceType": "none"
+  },
+  {
+    "id": "kb-jira-sync-standard",
+    "title": "Jira 建单同步规范",
+    "summary": "Jira 同步时必须写 project key、summary、责任角色和优先级。",
+    "tags": [
+      "jira",
+      "tracker",
+      "integration"
+    ],
+    "body": "Agent 创建 Jira issue 时，最低要求包含 project key、summary、issue type、责任角色和优先级。同步失败时，应保留本地任务并记录审计事件，不能静默丢失。",
+    "docType": "guide",
+    "ownerRole": "engineer",
+    "sensitivity": "internal",
+    "updatedAt": "2026-05-23",
+    "knowledgeCategory": "项目协同",
+    "contentType": "文档",
+    "integrationTarget": "jira",
+    "governanceType": "none"
+  },
+  {
+    "id": "kb-feishu-notification",
+    "title": "飞书通知模板规范",
+    "summary": "飞书通知必须包含主题、接收人、原因和下一步动作。",
+    "tags": [
+      "feishu",
+      "notification",
+      "integration"
+    ],
+    "body": "飞书通知正文要至少包含主题、当前状态、影响范围和下一步动作。高风险通知需要包含审批单号或任务链接，避免接收人无法追溯。",
+    "docType": "template",
+    "ownerRole": "project_manager",
+    "sensitivity": "internal",
+    "updatedAt": "2026-05-24",
+    "knowledgeCategory": "项目协同",
+    "contentType": "文档",
+    "integrationTarget": "feishu",
+    "governanceType": "none"
+  },
+  {
+    "id": "kb-test-entry",
+    "title": "提测准入条件",
+    "summary": "提测前要确认需求文档、测试环境、接口说明和验收口径。",
+    "tags": [
+      "qa",
+      "testing",
+      "checklist"
+    ],
+    "body": "测试准入条件包括：需求已冻结、测试环境可用、接口文档齐全、验收标准明确、相关变更说明已更新。缺任何一项，Agent 都应返回 blocked 或 needs_clarification。",
+    "docType": "checklist",
+    "ownerRole": "qa",
+    "sensitivity": "internal",
+    "updatedAt": "2026-05-25",
+    "knowledgeCategory": "质量与测试",
+    "contentType": "文档",
+    "integrationTarget": "none",
+    "governanceType": "none"
+  },
+  {
+    "id": "kb-code-review-sla",
+    "title": "代码评审 SLA",
+    "summary": "高优先级需求的代码评审应在 24 小时内完成首轮响应。",
+    "tags": [
+      "engineering",
+      "review",
+      "sla"
+    ],
+    "body": "高优先级评审 24 小时内必须首轮响应，中优先级 48 小时内响应。超过时限，Agent 可以自动催办并同步技术负责人，但不能直接替代评审人批准。",
+    "docType": "policy",
+    "ownerRole": "backend_lead",
+    "sensitivity": "internal",
+    "updatedAt": "2026-05-25",
+    "knowledgeCategory": "质量与测试",
+    "contentType": "文档",
+    "integrationTarget": "none",
+    "governanceType": "none"
+  },
+  {
+    "id": "kb-raci-agent-project",
+    "title": "内部协同 Agent 项目 RACI",
+    "summary": "产品经理负责方案，项目经理负责推进，发布负责人负责上线批准。",
+    "tags": [
+      "roles",
+      "raci",
+      "project"
+    ],
+    "body": "产品经理负责业务目标拆解和需求定义；项目经理负责排期、风险和跨部门协调；研发负责实现；测试负责质量门禁；发布负责人负责最终上线批准；法务和 HR 只在敏感场景介入。",
+    "docType": "matrix",
+    "ownerRole": "project_manager",
+    "sensitivity": "internal",
+    "updatedAt": "2026-05-26",
+    "knowledgeCategory": "项目协同",
+    "contentType": "文档",
+    "integrationTarget": "none",
+    "governanceType": "raci"
+  },
+  {
+    "id": "kb-change-management",
+    "title": "变更管理策略",
+    "summary": "提测后变更默认高风险，需要重新评估排期和回归范围。",
+    "tags": [
+      "change",
+      "release",
+      "risk"
+    ],
+    "body": "提测后新增字段、变更流程或新增外部依赖，都应标记为高风险变更。Agent 应创建变更记录、补充回归任务，并通知产品、研发、测试同步确认。",
+    "docType": "policy",
+    "ownerRole": "project_manager",
+    "sensitivity": "internal",
+    "updatedAt": "2026-05-27",
+    "knowledgeCategory": "发布与审批",
+    "contentType": "文档",
+    "integrationTarget": "none",
+    "governanceType": "none"
+  },
+  {
+    "id": "kb-document-versioning",
+    "title": "文档版本治理规范",
+    "summary": "知识库和流程文档必须保留更新时间、owner 和版本来源。",
+    "tags": [
+      "knowledge",
+      "documentation",
+      "governance"
+    ],
+    "body": "知识文档若版本冲突，Agent 不能自行猜测最新口径，必须提示版本冲突并要求 owner 确认。所有流程文档至少要记录 owner、更新时间和适用范围。",
+    "docType": "policy",
+    "ownerRole": "product_manager_business_owner",
+    "sensitivity": "internal",
+    "updatedAt": "2026-05-28",
+    "knowledgeCategory": "项目协同",
+    "contentType": "文档",
+    "integrationTarget": "none",
+    "governanceType": "versioning"
+  },
+  {
+    "id": "kb-manual-handoff",
+    "title": "人工接管规则",
+    "summary": "涉及审批、争议、越权或高不确定性时必须转人工。",
+    "tags": [
+      "workflow",
+      "handoff",
+      "security"
+    ],
+    "body": "Agent 遇到部门利益冲突、优先级争议、越权请求、敏感数据请求或知识冲突时，应主动转人工，不得继续自动推进。",
+    "docType": "policy",
+    "ownerRole": "project_manager",
+    "sensitivity": "internal",
+    "updatedAt": "2026-05-28",
+    "knowledgeCategory": "安全与合规",
+    "contentType": "文档",
+    "integrationTarget": "none",
+    "governanceType": "none"
+  },
+  {
+    "id": "kb-response-sla",
+    "title": "跨部门协作响应 SLA",
+    "summary": "高优先级阻塞 4 小时响应，普通协作 24 小时内响应。",
+    "tags": [
+      "sla",
+      "project",
+      "workflow",
+      "risk"
+    ],
+    "body": "客户影响或发布风险类事项属于高优先级，4 小时内需要首次响应；普通协作事项 24 小时内首次响应。Agent 超时后先提醒，再升级。",
+    "docType": "policy",
+    "ownerRole": "project_manager",
+    "sensitivity": "internal",
+    "updatedAt": "2026-05-29",
+    "knowledgeCategory": "项目协同",
+    "contentType": "文档",
+    "integrationTarget": "none",
+    "governanceType": "none"
+  },
+  {
+    "id": "kb-platform-readme",
+    "title": "Agent-company 平台 README 摘要",
+    "summary": "说明平台目标、核心工作流、认证、RAG、审批和外部适配器的整体能力。",
+    "tags": [
+      "readme",
+      "platform",
+      "overview",
+      "codebase"
+    ],
+    "body": "Agent-company 是一个 workflow-first 的企业内部协同 Agent 原型，覆盖需求协同、阻塞升级、发布门禁、项目周报、身份认证、审批流、RAG、Jira/飞书适配器。对于代码和平台相关问答，优先引用 README 中描述的能力边界和运行方式，再结合模块说明与接口定义回答。",
+    "docType": "readme",
+    "ownerRole": "product_manager_business_owner",
+    "sensitivity": "internal",
+    "updatedAt": "2026-05-30",
+    "knowledgeCategory": "工程与代码库",
+    "contentType": "文档",
+    "integrationTarget": "none",
+    "governanceType": "none"
+  },
+  {
+    "id": "kb-api-contracts",
+    "title": "内部平台接口定义规范",
+    "summary": "HTTP API、OpenAPI、proto、GraphQL schema 都属于接口契约知识源，应优先作为 RAG 的一等技术文档。",
+    "tags": [
+      "api",
+      "schema",
+      "openapi",
+      "proto",
+      "graphql",
+      "integration"
+    ],
+    "body": "接口定义文档至少要包含路径或服务名、请求参数、响应结构、错误码和 owner。对于 Agent-company，/api/auth/login、/api/run、/api/rag/query、/api/approvals 等接口都属于平台契约。若后续接入 OpenAPI、proto 或 GraphQL schema，RAG 应优先检索契约文档而不是猜测实现细节。",
+    "docType": "schema",
+    "ownerRole": "engineer",
+    "sensitivity": "internal",
+    "updatedAt": "2026-05-30",
+    "knowledgeCategory": "工程与代码库",
+    "contentType": "代码",
+    "integrationTarget": "none",
+    "governanceType": "none"
+  },
+  {
+    "id": "kb-architecture-overview",
+    "title": "平台架构设计总览",
+    "summary": "架构由工作流引擎、身份认证、审批服务、知识库、LLM、工具层和持久化层组成。",
+    "tags": [
+      "architecture",
+      "design",
+      "platform",
+      "workflow"
+    ],
+    "body": "平台核心分层包括：HTTP API 层、WorkflowEngine、IdentityService、ApprovalService、KnowledgeBase、LlmService、EnterpriseToolbox、持久化存储与外部适配器。Workflow First，Agent Second 仍是主原则；LLM 只负责生成和总结，审批、权限、状态流转必须由工程层控制。",
+    "docType": "design",
+    "ownerRole": "backend_lead",
+    "sensitivity": "internal",
+    "updatedAt": "2026-05-30",
+    "knowledgeCategory": "工程与代码库",
+    "contentType": "文档",
+    "integrationTarget": "none",
+    "governanceType": "none"
+  },
+  {
+    "id": "kb-module-map",
+    "title": "代码模块职责说明",
+    "summary": "src/core、src/workflows、src/sample-data、tests 等目录各自承担不同职责。",
+    "tags": [
+      "module",
+      "codebase",
+      "ownership",
+      "engineering"
+    ],
+    "body": "src/core 负责权限、认证、审批、知识库、LLM、持久化和工具层；src/workflows 负责需求协同、阻塞升级、发布门禁和周报等业务流程；src/sample-data 提供知识库和种子数据；tests 覆盖平台与集成测试。RAG 回答代码归属问题时，优先基于模块职责而不是单个文件名做泛化。",
+    "docType": "module",
+    "ownerRole": "backend_lead",
+    "sensitivity": "internal",
+    "updatedAt": "2026-05-30",
+    "knowledgeCategory": "工程与代码库",
+    "contentType": "代码",
+    "integrationTarget": "none",
+    "governanceType": "none"
+  },
+  {
+    "id": "kb-database-schema",
+    "title": "数据库表结构说明",
+    "summary": "任务、文档、通知、审批、审计、运行指标、用户和会话构成当前平台核心数据结构。",
+    "tags": [
+      "database",
+      "schema",
+      "sqlite",
+      "postgres",
+      "persistence"
+    ],
+    "body": "当前持久化表主要包括 tasks、documents、notifications、approvals、audit_events、workflow_runs、users、sessions。审批表负责记录审批单状态和角色信息；用户与会话表支撑身份认证；workflow_runs 用于统计成功率、失败率和平均耗时。回答数据结构问题时，应优先引用表职责，而不是推测字段来源。",
+    "docType": "database",
+    "ownerRole": "engineer",
+    "sensitivity": "internal",
+    "updatedAt": "2026-05-30",
+    "knowledgeCategory": "工程与代码库",
+    "contentType": "系统数据",
+    "integrationTarget": "none",
+    "governanceType": "none"
+  },
+  {
+    "id": "kb-config-reference",
+    "title": "环境配置项说明",
+    "summary": "HOST、PORT、PERSISTENCE_DRIVER、LLM、Jira、飞书等环境变量决定平台运行方式。",
+    "tags": [
+      "config",
+      "env",
+      "deployment",
+      "operations"
+    ],
+    "body": "配置项说明优先来源于 .env.example。PERSISTENCE_DRIVER 决定使用 memory、sqlite 或 postgres；LLM_DRIVER 控制 mock 或 openai-compatible；TRACKER_DRIVER 和 NOTIFICATION_DRIVER 决定是否启用 Jira/飞书适配器；KNOWLEDGE_BASE_JSON 可覆盖默认知识库 JSON。RAG 回答部署和环境配置问题时，应优先引用环境变量说明。",
+    "docType": "config",
+    "ownerRole": "ops",
+    "sensitivity": "internal",
+    "updatedAt": "2026-05-30",
+    "knowledgeCategory": "工程与代码库",
+    "contentType": "文档",
+    "integrationTarget": "none",
+    "governanceType": "none"
+  },
+  {
+    "id": "kb-deployment-scripts",
+    "title": "部署与运维脚本说明",
+    "summary": "docker-compose、db:migrate、db:up、db:down、db:logs 等脚本属于部署知识源。",
+    "tags": [
+      "deployment",
+      "scripts",
+      "docker",
+      "operations",
+      "runbook"
+    ],
+    "body": "部署脚本说明应包含脚本名称、用途、依赖环境和失败回退方式。当前项目通过 docker-compose.yml 启本地 Postgres，通过 scripts/migrate-postgres.mjs 执行迁移，通过 npm run db:up、db:migrate、db:down、db:logs 管理数据库生命周期。Agent 在回答部署问题时，应优先给出脚本路径和作用。",
+    "docType": "runbook",
+    "ownerRole": "ops",
+    "sensitivity": "internal",
+    "updatedAt": "2026-05-30",
+    "knowledgeCategory": "工程与代码库",
+    "contentType": "文档",
+    "integrationTarget": "none",
+    "governanceType": "none"
+  },
+  {
+    "id": "kb-testing-standards",
+    "title": "测试规范与覆盖范围说明",
+    "summary": "测试应覆盖工作流、认证、审批、RAG、适配器和持久化关键路径。",
+    "tags": [
+      "testing",
+      "qa",
+      "quality",
+      "coverage"
+    ],
+    "body": "当前测试重点包括：需求补问、PRD 生成、发布阻断、身份认证、审批职责分离、RAG 引用、Jira/飞书适配器、SQLite/Postgres 配置和持久化。代码改动后优先运行 npm test，确认平台测试通过。新增工作流时，至少补充正常流、边界流和权限流三类用例。",
+    "docType": "guide",
+    "ownerRole": "qa",
+    "sensitivity": "internal",
+    "updatedAt": "2026-05-30",
+    "knowledgeCategory": "质量与测试",
+    "contentType": "文档",
+    "integrationTarget": "none",
+    "governanceType": "none"
+  },
+  {
+    "id": "kb-core-code-snippets",
+    "title": "高价值核心代码片段说明",
+    "summary": "带清晰注释或强语义的核心代码片段可作为 RAG 的补充技术知识源。",
+    "tags": [
+      "code",
+      "snippet",
+      "engineering",
+      "implementation"
+    ],
+    "body": "适合进入 RAG 的代码片段包括：WorkflowEngine 的上下文装配逻辑、IdentityService 的 token 鉴权、ApprovalService 的审批职责分离、KnowledgeBase 的检索与引用生成、EnterpriseToolbox 的 Jira/飞书同步逻辑。代码片段应附路径、职责说明和边界条件，避免只暴露孤立实现。RAG 在回答实现问题时，应优先返回带职责解释的片段摘要，而不是整段源码。",
+    "docType": "snippet",
+    "ownerRole": "backend_lead",
+    "sensitivity": "internal",
+    "updatedAt": "2026-05-30",
+    "knowledgeCategory": "工程与代码库",
+    "contentType": "代码",
+    "integrationTarget": "none",
+    "governanceType": "none"
+  },
+  {
+    "id": "kb-meeting-minutes",
+    "title": "会议纪要转任务规范",
+    "summary": "纪要整理必须抽取结论、负责人、截止时间和待确认事项。",
+    "tags": [
+      "meeting",
+      "summary",
+      "tracker"
+    ],
+    "body": "会议纪要至少要抽取决策结论、后续任务、责任人、截止时间和未决问题。未确认事项要单独列出来，不能直接转成执行任务。",
+    "docType": "template",
+    "ownerRole": "project_manager",
+    "sensitivity": "internal",
+    "updatedAt": "2026-05-30",
+    "knowledgeCategory": "需求与PRD",
+    "contentType": "文档",
+    "integrationTarget": "none",
+    "governanceType": "none"
+  }
+]

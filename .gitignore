@@ -1,0 +1,21 @@
+# 敏感信息 —— 绝对不要提交
+.env
+.env.local
+*.key
+*.pem
+
+# 依赖
+node_modules/
+
+# 运行时数据库 / 状态（每次运行自动生成）
+data/*.sqlite
+data/*.sqlite-shm
+data/*.sqlite-wal
+fs/*
+!fs/.gitkeep
+
+# 系统 / 编辑器
+.DS_Store
+*.log
+.vscode/
+.idea/

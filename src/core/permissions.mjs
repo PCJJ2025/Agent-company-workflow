@@ -1,0 +1,152 @@
+import { AppError } from "./errors.mjs";
+
+export const ROLES = Object.freeze({
+  PRODUCT_MANAGER_BUSINESS_OWNER: "product_manager_business_owner",
+  PROJECT_MANAGER: "project_manager",
+  ENGINEER: "engineer",
+  BACKEND_LEAD: "backend_lead",
+  QA: "qa",
+  DESIGNER: "designer",
+  OPS: "ops",
+  RELEASE_MANAGER: "release_manager",
+  EMPLOYEE: "employee",
+  LEGAL: "legal",
+  HR: "hr"
+});
+
+export const ROLE_LABELS = Object.freeze({
+  [ROLES.PRODUCT_MANAGER_BUSINESS_OWNER]: "产品经理（兼业务负责人）",
+  [ROLES.PROJECT_MANAGER]: "项目经理",
+  [ROLES.ENGINEER]: "研发人员",
+  [ROLES.BACKEND_LEAD]: "技术负责人",
+  [ROLES.QA]: "测试人员",
+  [ROLES.DESIGNER]: "设计师",
+  [ROLES.OPS]: "运维人员",
+  [ROLES.RELEASE_MANAGER]: "发布负责人",
+  [ROLES.EMPLOYEE]: "普通员工",
+  [ROLES.LEGAL]: "法务",
+  [ROLES.HR]: "HR"
+});
+
+const PERMISSIONS = {
+  WORKFLOW_REQUIREMENTS_RUN: "workflow.requirements.run",
+  WORKFLOW_BLOCKER_RUN: "workflow.blocker.run",
+  WORKFLOW_RELEASE_REVIEW: "workflow.release.review",
+  WORKFLOW_SUMMARY_RUN: "workflow.summary.run",
+  KNOWLEDGE_SEARCH: "knowledge.search",
+  DOCS_CREATE: "docs.create",
+  TRACKER_CREATE: "tracker.create",
+  TRACKER_UPDATE: "tracker.update",
+  TASK_CLAIM: "task.claim",
+  JIRA_PROJECT_MANAGE: "jira.project.manage",
+  NOTIFICATION_SEND: "notification.send",
+  APPROVAL_REQUEST: "approval.request",
+  RELEASE_APPROVE: "release.approve"
+};
+
+export { PERMISSIONS };
+
+const rolePermissions = {
+  [ROLES.PRODUCT_MANAGER_BUSINESS_OWNER]: new Set([
+    PERMISSIONS.WORKFLOW_REQUIREMENTS_RUN,
+    PERMISSIONS.WORKFLOW_BLOCKER_RUN,
+    PERMISSIONS.WORKFLOW_RELEASE_REVIEW,
+    PERMISSIONS.WORKFLOW_SUMMARY_RUN,
+    PERMISSIONS.KNOWLEDGE_SEARCH,
+    PERMISSIONS.DOCS_CREATE,
+    PERMISSIONS.TRACKER_CREATE,
+    PERMISSIONS.TRACKER_UPDATE,
+    PERMISSIONS.JIRA_PROJECT_MANAGE,
+    PERMISSIONS.NOTIFICATION_SEND,
+    PERMISSIONS.APPROVAL_REQUEST
+  ]),
+  [ROLES.PROJECT_MANAGER]: new Set([
+    PERMISSIONS.WORKFLOW_BLOCKER_RUN,
+    PERMISSIONS.WORKFLOW_SUMMARY_RUN,
+    PERMISSIONS.WORKFLOW_RELEASE_REVIEW,
+    PERMISSIONS.KNOWLEDGE_SEARCH,
+    PERMISSIONS.TRACKER_CREATE,
+    PERMISSIONS.TRACKER_UPDATE,
+    PERMISSIONS.JIRA_PROJECT_MANAGE,
+    PERMISSIONS.NOTIFICATION_SEND,
+    PERMISSIONS.APPROVAL_REQUEST
+  ]),
+  [ROLES.ENGINEER]: new Set([
+    PERMISSIONS.WORKFLOW_BLOCKER_RUN,
+    PERMISSIONS.KNOWLEDGE_SEARCH,
+    PERMISSIONS.TRACKER_UPDATE,
+    PERMISSIONS.TASK_CLAIM
+  ]),
+  [ROLES.BACKEND_LEAD]: new Set([
+    PERMISSIONS.WORKFLOW_BLOCKER_RUN,
+    PERMISSIONS.WORKFLOW_SUMMARY_RUN,
+    PERMISSIONS.KNOWLEDGE_SEARCH,
+    PERMISSIONS.TRACKER_UPDATE,
+    PERMISSIONS.NOTIFICATION_SEND,
+    PERMISSIONS.TASK_CLAIM
+  ]),
+  [ROLES.QA]: new Set([
+    PERMISSIONS.WORKFLOW_BLOCKER_RUN,
+    PERMISSIONS.KNOWLEDGE_SEARCH,
+    PERMISSIONS.TRACKER_UPDATE,
+    PERMISSIONS.TASK_CLAIM
+  ]),
+  [ROLES.DESIGNER]: new Set([
+    PERMISSIONS.KNOWLEDGE_SEARCH,
+    PERMISSIONS.TASK_CLAIM
+  ]),
+  [ROLES.OPS]: new Set([
+    PERMISSIONS.WORKFLOW_RELEASE_REVIEW,
+    PERMISSIONS.KNOWLEDGE_SEARCH,
+    PERMISSIONS.JIRA_PROJECT_MANAGE,
+    PERMISSIONS.NOTIFICATION_SEND,
+    PERMISSIONS.APPROVAL_REQUEST,
+    PERMISSIONS.TASK_CLAIM
+  ]),
+  [ROLES.RELEASE_MANAGER]: new Set([
+    PERMISSIONS.WORKFLOW_RELEASE_REVIEW,
+    PERMISSIONS.WORKFLOW_SUMMARY_RUN,
+    PERMISSIONS.KNOWLEDGE_SEARCH,
+    PERMISSIONS.JIRA_PROJECT_MANAGE,
+    PERMISSIONS.NOTIFICATION_SEND,
+    PERMISSIONS.APPROVAL_REQUEST,
+    PERMISSIONS.RELEASE_APPROVE,
+    PERMISSIONS.TASK_CLAIM
+  ]),
+  [ROLES.EMPLOYEE]: new Set([
+    PERMISSIONS.KNOWLEDGE_SEARCH,
+    PERMISSIONS.TASK_CLAIM
+  ]),
+  [ROLES.LEGAL]: new Set([
+    PERMISSIONS.KNOWLEDGE_SEARCH,
+    PERMISSIONS.TASK_CLAIM
+  ]),
+  [ROLES.HR]: new Set([
+    PERMISSIONS.KNOWLEDGE_SEARCH,
+    PERMISSIONS.TASK_CLAIM
+  ])
+};
+
+export class PermissionError extends AppError {
+  constructor(message, details = {}) {
+    super(message, {
+      code: "PERMISSION_DENIED",
+      statusCode: 403,
+      details
+    });
+  }
+}
+
+export function hasPermission(role, permission) {
+  return rolePermissions[role]?.has(permission) ?? false;
+}
+
+export function assertPermission(role, permission) {
+  if (!hasPermission(role, permission)) {
+    throw new PermissionError("Permission denied", { role, permission });
+  }
+}
+
+export function roleLabel(role) {
+  return ROLE_LABELS[role] || role;
+}

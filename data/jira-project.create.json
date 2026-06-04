@@ -1,0 +1,7 @@
+{
+  "key": "NEWP",
+  "name": "New Platform Project",
+  "description": "用于验证 Jira 项目创建",
+  "projectTypeKey": "business",
+  "projectTemplateKey": "com.atlassian.jira-core-project-templates:jira-core-simplified-process-control"
+}

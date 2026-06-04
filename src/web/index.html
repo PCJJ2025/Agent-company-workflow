@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Agent-Company 控制台</title>
+  <style>
+    :root { --bg:#0f172a; --panel:#1e293b; --line:#334155; --fg:#e2e8f0; --muted:#94a3b8; --accent:#38bdf8; --ok:#22c55e; --err:#ef4444; }
+    * { box-sizing: border-box; }
+    /* 强制常显滚动条（macOS 默认是隐藏的悬浮滚动条，平时看不到）。 */
+    * { scrollbar-width: auto; scrollbar-color: #64748b var(--panel); }
+    ::-webkit-scrollbar { width: 14px; height: 14px; }
+    ::-webkit-scrollbar-track { background: var(--panel); }
+    ::-webkit-scrollbar-thumb { background: #64748b; border-radius: 7px; border: 3px solid var(--panel); }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    html, body { height: 100%; }
+    /* 整页弹性布局：头部自适应高度，主区填满剩余空间，左右两栏各自滚动。
+       内容若比窗口宽，整页底部出现横向滚动条（类似右侧的纵向滚动条）。 */
+    body { margin:0; font-family: -apple-system, system-ui, "PingFang SC", sans-serif; background:var(--bg); color:var(--fg);
+           display:flex; flex-direction:column; height:100vh; height:100dvh; overflow-x:auto; overflow-y:hidden; }
+    /* 主内容设一个最小宽度，窗口更窄时整页横向滚动而不是把内容挤变形。 */
+    header, main { min-width: 720px; }
+    header { flex:0 0 auto; padding:12px 24px; border-bottom:1px solid var(--line); display:flex; align-items:center; gap:10px 12px; flex-wrap:wrap; }
+    header h1 { font-size:18px; margin:0; }
+    /* 右侧信息整体居中到标题右侧的剩余空间，不再贴到最右边。 */
+    #headerInfo { display:flex; align-items:center; gap:10px 12px; flex-wrap:wrap; margin-left:auto; margin-right:auto; }
+    header .who { color:var(--muted); font-size:14px; }
+    #switchUser { max-width:200px; }
+    main { flex:1 1 auto; min-height:0; display:flex; }
+    .left { flex:0 0 340px; border-right:1px solid var(--line); padding:20px; overflow:auto; }
+    .right { flex:1 1 0; min-width:0; padding:20px; overflow:auto; }
+    h2 { font-size:14px; text-transform:uppercase; letter-spacing:.05em; color:var(--muted); margin:0 0 12px; }
+    label { display:block; font-size:13px; margin:12px 0 4px; }
+    label .req { color:var(--err); }
+    input[type=text], select, textarea { width:100%; padding:8px 10px; background:var(--bg); border:1px solid var(--line); border-radius:8px; color:var(--fg); font-size:14px; }
+    textarea { min-height:64px; resize:vertical; }
+    .check { display:flex; align-items:center; gap:8px; margin:10px 0; font-size:14px; }
+    .check input { width:auto; }
+    .hint { font-size:12px; color:var(--muted); margin-top:2px; }
+    button { cursor:pointer; border:none; border-radius:8px; padding:10px 16px; font-size:14px; font-weight:600; }
+    button.primary { background:var(--accent); color:#05202b; }
+    button.ghost { background:transparent; border:1px solid var(--line); color:var(--fg); }
+    button:disabled { opacity:.5; cursor:not-allowed; }
+    .row { display:flex; gap:8px; align-items:center; }
+    pre { background:#0b1220; border:1px solid var(--line); border-radius:8px; padding:14px; overflow:auto; font-size:12.5px; line-height:1.5; white-space:pre-wrap; word-break:break-word; }
+    .status { font-weight:700; }
+    .status.ok { color:var(--ok); }
+    .status.err { color:var(--err); }
+    .tag { display:inline-block; font-size:11px; padding:2px 8px; border:1px solid var(--line); border-radius:999px; color:var(--muted); margin-left:6px; }
+    .hidden { display:none; }
+    .tabs { display:flex; gap:8px; margin-bottom:12px; flex-wrap:wrap; }
+    .tabs button { background:transparent; border:1px solid var(--line); color:var(--muted); padding:6px 12px; }
+    .tabs button.active { color:var(--accent); border-color:var(--accent); }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>🏢 Agent-Company 控制台</h1>
+    <div id="headerInfo">
+      <span class="who" id="who">未登录</span>
+      <label class="hidden" id="switchWrap" style="display:flex; align-items:center; gap:6px; font-size:13px; color:var(--muted);">
+        切换账号：
+        <select id="switchUser" style="width:auto;"></select>
+      </label>
+      <button class="ghost hidden" id="logoutBtn">退出登录</button>
+    </div>
+  </header>
+  <main>
+    <section class="left">
+      <!-- 登录区 -->
+      <div id="loginPanel">
+        <h2>登录</h2>
+        <label>组</label>
+        <select id="groupSelect"></select>
+        <label>账号（姓名 · 岗位）</label>
+        <select id="userSelect"></select>
+        <label>密码 <span class="hint">（演示账号已预填，可直接登录）</span></label>
+        <input type="text" id="password" />
+        <div style="margin-top:14px;">
+          <button class="primary" id="loginBtn">登录</button>
+        </div>
+        <p class="hint" id="loginMsg"></p>
+      </div>
+
+      <!-- 工作流表单区 -->
+      <div id="formPanel" class="hidden">
+        <h2>提交工作流</h2>
+        <label>工作流</label>
+        <select id="workflowSelect"></select>
+        <p class="hint" id="workflowDesc"></p>
+        <div id="fields"></div>
+        <div style="margin-top:16px;">
+          <label>填充示例</label>
+          <div class="row">
+            <select id="exampleSelect" style="flex:1;"></select>
+            <button class="ghost" id="fillDemoBtn">填充</button>
+          </div>
+        </div>
+        <div style="margin-top:16px;" class="row">
+          <button class="primary" id="runBtn">提交运行</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="right">
+      <div class="tabs" id="tabs">
+        <button data-tab="result" class="active">运行结果</button>
+        <button data-tab="tasks">任务板</button>
+        <button data-tab="logs">运行日志</button>
+        <button data-tab="metrics">指标</button>
+        <button data-tab="state">状态快照</button>
+        <button data-tab="audit">审计日志</button>
+        <button data-tab="knowledge">知识检索</button>
+        <button data-tab="code">代码检索</button>
+        <button data-tab="memory">记忆查询</button>
+        <button data-tab="globalmem">📚 记忆库</button>
+      </div>
+
+      <div id="tab-result">
+        <p><span id="resultStatusLabel" class="hint"></span> <span class="status" id="resultStatus"></span></p>
+        <pre id="resultBox">运行结果会显示在这里。</pre>
+      </div>
+      <div id="tab-tasks" class="hidden">
+        <div class="row" style="margin-bottom:12px; flex-wrap:wrap;">
+          <select id="taskFilter" style="width:auto;">
+            <option value="claimable-mine">我可认领的</option>
+            <option value="claimable">全部待认领 (open)</option>
+            <option value="mine">我认领的</option>
+            <option value="active">未完成 (open+进行中+阻塞)</option>
+            <option value="done">已完成</option>
+            <option value="all">全部</option>
+          </select>
+          <button class="ghost" id="taskRefreshBtn">刷新</button>
+          <span class="tag" id="taskWhoami"></span>
+          <span class="hint" id="taskCount"></span>
+        </div>
+        <div id="taskBoard"></div>
+      </div>
+
+      <div id="tab-logs" class="hidden">
+        <div class="row" style="margin-bottom:10px; flex-wrap:wrap;">
+          <span id="logStatus" class="tag">未连接</span>
+          <label class="check" style="margin:0;"><input type="checkbox" id="logAutoScroll" checked> 自动滚动</label>
+          <select id="logFilter" style="width:auto;">
+            <option value="all">全部</option>
+            <option value="audit">仅 Agent 动作 (audit)</option>
+            <option value="http">仅 HTTP 请求</option>
+            <option value="error">仅错误/警告</option>
+          </select>
+          <button class="ghost" id="logClearBtn">清屏</button>
+        </div>
+        <div id="logBox" style="background:#0b1220; border:1px solid var(--line); border-radius:8px; padding:12px; height:60vh; overflow:auto; font-family:ui-monospace,Menlo,monospace; font-size:12.5px; line-height:1.6;"></div>
+      </div>
+      <div id="tab-metrics" class="hidden"><pre id="metricsBox">点击上方「指标」加载。</pre></div>
+      <div id="tab-state" class="hidden"><pre id="stateBox">点击上方「状态快照」加载。</pre></div>
+      <div id="tab-audit" class="hidden"><pre id="auditBox">点击上方「审计日志」加载。</pre></div>
+      <div id="tab-knowledge" class="hidden">
+        <div class="row" style="margin-bottom:10px;">
+          <input type="text" id="kbQuery" placeholder="输入检索关键词，例：需求 受理 验收标准" />
+          <button class="primary" id="kbBtn">检索</button>
+        </div>
+        <pre id="kbBox">检索结果会显示在这里。</pre>
+      </div>
+      <div id="tab-code" class="hidden">
+        <div class="row" style="margin-bottom:10px;">
+          <input type="text" id="codeQuery" placeholder="用自然语言描述要找的代码，例：任务认领和依赖检查的逻辑在哪" />
+          <button class="primary" id="codeBtn">检索</button>
+        </div>
+        <p class="hint" id="codeTagsLine"></p>
+        <div id="codeBox"></div>
+      </div>
+      <div id="tab-memory" class="hidden">
+        <div class="row" style="margin-bottom:8px;">
+          <input type="text" id="memQuery" placeholder="查记忆，例：技术方案 是否合格 / 重复建单 怎么解决 / token 超时" />
+          <button class="primary" id="memSearchBtn">查询</button>
+        </div>
+        <p class="hint">短期记忆=某条链内的工作/建议/bug/修复；长期记忆=跨项目沉淀的经验。下面按相关度混合展示，标注来源。</p>
+        <div id="memSearchBox"></div>
+      </div>
+      <div id="tab-globalmem" class="hidden">
+        <strong style="font-size:13px;">📚 记忆库</strong>
+        <p class="hint">展示全部长期记忆（全公司跨组共享）+ 你有权访问的短期记忆（你参与项目的任务记忆）。</p>
+        <div style="margin:8px 0; padding:10px; border:1px dashed var(--line); border-radius:8px;">
+          <div class="hint">录入一条组织级长期经验（不挂任务，全公司共享）：</div>
+          <textarea id="globalMemInput" placeholder="例：本公司所有支付/扣费需求必须做幂等，并覆盖重复提交、超时重试场景" style="min-height:48px; margin-top:6px;"></textarea>
+          <input type="text" id="globalMemTags" placeholder="手动标签（可选，空格/逗号分隔；与自动标签去重，手动权重更高）" style="margin-top:6px;" />
+          <button class="primary" id="globalMemAdd" style="margin-top:6px;">录入经验</button>
+        </div>
+        <div id="memLibList"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const state = { token: null, user: null, users: [], fields: {}, demos: {} };
+    const $ = (id) => document.getElementById(id);
+    // 把手动标签输入拆成数组（空格/逗号/、/# 分隔）。
+    const parseTags = (str) => (str || "").split(/[\s,，#]+/).map((s) => s.trim()).filter(Boolean);
+    // 标签显示：手动标签绿色（权重高），自动标签灰色（权重低）。
+    function tagsHtml(m) {
+      const man = (m.manualTags || []).map((t) => `<span style="color:var(--ok);" title="手动标签·权重高">#${t}</span>`);
+      const autoSrc = (m.autoTags && m.autoTags.length) ? m.autoTags : (m.manualTags ? [] : (m.tags || []));
+      const auto = autoSrc.map((t) => `<span style="color:var(--muted);" title="自动标签·权重低">#${t}</span>`);
+      const all = [...man, ...auto];
+      return all.length ? `<div class="hint">${all.join(" ")}</div>` : "";
+    }
+
+    async function api(method, path, body, auth = true) {
+      const headers = { "content-type": "application/json" };
+      if (auth && state.token) headers.authorization = `Bearer ${state.token}`;
+      const res = await fetch(path, { method, headers, body: body ? JSON.stringify(body) : undefined });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const e = data?.error || {};
+        const err = new Error(e.message || data?.message || `HTTP ${res.status}`);
+        err.code = e.code;
+        err.details = e.details;
+        err.status = res.status;
+        throw err;
+      }
+      return data;
+    }
+
+    // 把错误（尤其是权限错误）翻译成可读的中文诊断。
+    function explainError(e, wfId) {
+      const lines = [];
+      lines.push(`错误码：${e.code || "(无)"}`);
+      lines.push(`消息：${e.message}`);
+      if (e.details) lines.push(`详情：${JSON.stringify(e.details)}`);
+      if (e.code === "PERMISSION_DENIED") {
+        const role = e.details?.role;
+        const perm = e.details?.permission;
+        const roleLabel = (state.users.find((u) => u.role === role) || {}).roleLabel || role;
+        lines.push("");
+        lines.push(`👉 原因：当前账号角色「${roleLabel}」没有权限「${perm}」，无法运行该工作流。`);
+        const allowed = (state.allowedAccounts && state.allowedAccounts[wfId]) || [];
+        if (allowed.length) {
+          lines.push(`👉 改用以下账号即可运行：`);
+          allowed.forEach((a) => lines.push(`   • ${a.username}（${a.roleLabel}）`));
+        } else {
+          lines.push("👉 没有任何演示账号有此权限。");
+        }
+      }
+      return lines.join("\n");
+    }
+
+    async function boot() {
+      const meta = await api("GET", "/api/ui/meta", null, false);
+      state.users = meta.users;
+      state.fields = meta.fields;
+      state.workflows = meta.workflows;
+      state.demos = meta.demos;
+      state.examples = meta.examples || {};
+      state.allowedAccounts = meta.allowedAccounts || {};
+      state.roleLabels = meta.roleLabels || {};
+      // 第一部分：组；第二部分：组内的姓名·岗位（级联）。
+      const groupNames = [];
+      const seen = new Set();
+      meta.users.forEach((u) => { const g = u.groupName || "未分组"; if (!seen.has(g)) { seen.add(g); groupNames.push(g); } });
+      $("groupSelect").innerHTML = groupNames.map((g) => `<option value="${g}">${g}</option>`).join("");
+      $("groupSelect").onchange = populateUserSelect;
+      populateUserSelect();
+      $("userSelect").onchange = syncPassword;
+      // 头部切换账号：按组分块（optgroup）。
+      $("switchUser").innerHTML = groupNames.map((g) =>
+        `<optgroup label="${g}">` +
+        meta.users.filter((u) => (u.groupName || "未分组") === g).map((u) => `<option value="${u.username}">${u.displayName} · ${u.roleLabel}</option>`).join("") +
+        `</optgroup>`
+      ).join("");
+      $("switchUser").onchange = () => switchTo($("switchUser").value);
+    }
+    // 按所选组填充组内账号（姓名 · 岗位）。
+    function populateUserSelect() {
+      const g = $("groupSelect").value;
+      const list = state.users.filter((u) => (u.groupName || "未分组") === g);
+      $("userSelect").innerHTML = list
+        .map((u) => `<option value="${u.username}" data-pw="${u.password}">${u.displayName} · ${u.roleLabel}（${u.username}）</option>`)
+        .join("");
+      syncPassword();
+    }
+    function syncPassword() {
+      const opt = $("userSelect").selectedOptions[0];
+      $("password").value = opt ? opt.dataset.pw : "";
+    }
+
+    // 登录成功后统一刷新 UI（login 与 switchTo 共用）。
+    function applyLoggedIn(session) {
+      state.token = session.token;
+      state.user = session.user;
+      $("who").textContent = `${session.user.groupName ? "【" + session.user.groupName + "】 " : ""}${session.user.displayName} · ${session.user.roleLabel}`;
+      $("loginPanel").classList.add("hidden");
+      $("formPanel").classList.remove("hidden");
+      $("logoutBtn").classList.remove("hidden");
+      $("switchWrap").classList.remove("hidden");
+      $("switchUser").value = session.user.username;
+      buildWorkflowSelect();
+    }
+
+    async function login() {
+      $("loginMsg").textContent = "";
+      try {
+        const session = await api("POST", "/api/auth/login", {
+          username: $("userSelect").value,
+          password: $("password").value
+        }, false);
+        applyLoggedIn(session);
+      } catch (e) {
+        $("loginMsg").textContent = "登录失败：" + e.message;
+      }
+    }
+
+    // 头部一键切换账号：登出当前 → 以所选账号的演示密码登录 → 刷新当前标签页。
+    async function switchTo(username) {
+      const u = state.users.find((x) => x.username === username);
+      if (!u) return;
+      stopLogStream();
+      if (state.token) { try { await api("POST", "/api/auth/logout", null); } catch {} }
+      state.token = null;
+      try {
+        const session = await api("POST", "/api/auth/login", { username: u.username, password: u.password }, false);
+        applyLoggedIn(session);
+        const active = document.querySelector("#tabs button.active");
+        if (active) switchTab(active.dataset.tab);
+      } catch (e) {
+        alert("切换账号失败：" + e.message);
+      }
+    }
+
+    function logout() {
+      stopLogStream();
+      api("POST", "/api/auth/logout", null).catch(() => {});
+      state.token = null; state.user = null;
+      $("who").textContent = "未登录";
+      $("loginPanel").classList.remove("hidden");
+      $("formPanel").classList.add("hidden");
+      $("logoutBtn").classList.add("hidden");
+      $("switchWrap").classList.add("hidden");
+    }
+
+    function buildWorkflowSelect() {
+      $("workflowSelect").innerHTML = state.workflows
+        .map((w) => `<option value="${w.id}">${w.name}</option>`).join("");
+      $("workflowSelect").onchange = renderFields;
+      renderFields();
+    }
+
+    function renderExampleOptions(wfId) {
+      const examples = state.examples[wfId] || [];
+      $("exampleSelect").innerHTML = examples.length
+        ? examples.map((ex, i) => `<option value="${i}">${ex.name}</option>`).join("")
+        : `<option value="">（无示例）</option>`;
+    }
+
+    function renderFields() {
+      const wfId = $("workflowSelect").value;
+      const wf = state.workflows.find((w) => w.id === wfId);
+      $("workflowDesc").textContent = wf ? wf.description : "";
+      renderExampleOptions(wfId);
+      const fields = state.fields[wfId] || [];
+      $("fields").innerHTML = fields.map((f) => {
+        const req = f.required ? ' <span class="req">*</span>' : "";
+        if (f.type === "boolean") {
+          return `<div class="check"><input type="checkbox" id="f_${f.name}"><label for="f_${f.name}" style="margin:0;">${f.label}</label></div>`;
+        }
+        if (f.type === "enum") {
+          const opts = f.options.map((o) => `<option value="${o}">${o}</option>`).join("");
+          return `<label>${f.label}${req}</label><select id="f_${f.name}"><option value=""></option>${opts}</select>`;
+        }
+        if (f.type === "text") {
+          return `<label>${f.label}${req}</label><textarea id="f_${f.name}" placeholder="${f.placeholder || ""}"></textarea>`;
+        }
+        return `<label>${f.label}${req}</label><input type="text" id="f_${f.name}" placeholder="${f.placeholder || ""}">`;
+      }).join("");
+    }
+
+    function fillDemo() {
+      const wfId = $("workflowSelect").value;
+      const examples = state.examples[wfId] || [];
+      const idx = Number($("exampleSelect").value);
+      const demo = (examples[idx] && examples[idx].input) || state.demos[wfId] || {};
+      for (const f of (state.fields[wfId] || [])) {
+        const el = $(`f_${f.name}`);
+        if (!el) continue;
+        const v = demo[f.name];
+        if (f.type === "boolean") el.checked = v === true;
+        else if (Array.isArray(v)) el.value = v.join(", ");
+        else if (v !== undefined && v !== null) el.value = v;
+      }
+    }
+
+    function collectForm() {
+      const wfId = $("workflowSelect").value;
+      const values = {};
+      for (const f of (state.fields[wfId] || [])) {
+        const el = $(`f_${f.name}`);
+        if (!el) continue;
+        values[f.name] = f.type === "boolean" ? el.checked : el.value;
+      }
+      return { wfId, values };
+    }
+
+    // 提交「需求受理」前，若该项目已存在任务，提示用户该项目已添加过。
+    async function checkProjectExists(wfId, values) {
+      if (wfId !== "requirements-intake") return true;
+      const proj = (values.projectName || "").trim();
+      if (!proj) return true;
+      try {
+        const { tasks } = await api("GET", `/api/tasks?projectName=${encodeURIComponent(proj)}`);
+        if (tasks && tasks.length > 0) {
+          return confirm(`项目「${proj}」已经添加过（已有 ${tasks.length} 个任务）。\n继续提交只会补充缺失的任务、不会重复创建。\n\n确定仍要继续吗？`);
+        }
+      } catch { /* 检查失败不阻断提交 */ }
+      return true;
+    }
+
+    async function run() {
+      const { wfId, values } = collectForm();
+      if (!(await checkProjectExists(wfId, values))) {
+        $("resultStatusLabel").textContent = "";
+        $("resultStatus").textContent = "已取消";
+        $("resultStatus").className = "status";
+        $("resultBox").textContent = `已取消提交：项目「${(values.projectName || "").trim()}」此前已添加过。`;
+        return;
+      }
+      $("resultStatus").textContent = "运行中…";
+      $("resultStatus").className = "status";
+      $("resultStatusLabel").textContent = "";
+      $("runBtn").disabled = true;
+      try {
+        const result = await api("POST", "/api/run", { workflowId: wfId, formValues: values });
+        $("resultStatusLabel").textContent = "status:";
+        $("resultStatus").textContent = result.status || "(done)";
+        $("resultStatus").className = "status ok";
+        $("resultBox").textContent = JSON.stringify(result, null, 2);
+      } catch (e) {
+        $("resultStatusLabel").textContent = "";
+        $("resultStatus").textContent = "失败：" + e.message;
+        $("resultStatus").className = "status err";
+        $("resultBox").textContent = explainError(e, wfId);
+      } finally {
+        $("runBtn").disabled = false;
+      }
+    }
+
+    function switchTab(tab) {
+      document.querySelectorAll("#tabs button").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+      ["result", "tasks", "logs", "metrics", "state", "audit", "knowledge", "code", "memory", "globalmem"].forEach((t) => {
+        $(`tab-${t}`).classList.toggle("hidden", t !== tab);
+      });
+      if (tab === "globalmem") loadGlobalMem();
+      if (tab === "metrics") load("/api/metrics", "metricsBox");
+      if (tab === "state") load("/api/state", "stateBox");
+      if (tab === "audit") load("/api/audit", "auditBox");
+      if (tab === "logs") startLogStream();
+      if (tab === "tasks") loadTasks();
+    }
+
+    // ---- 运行日志实时流 ----
+    let logSource = null;
+    function logColor(level) {
+      return level === "error" ? "#ef4444" : level === "warn" ? "#f59e0b" : "#94a3b8";
+    }
+    function logMatchesFilter(line) {
+      const f = $("logFilter").value;
+      if (f === "all") return true;
+      if (f === "error") return line.level === "error" || line.level === "warn";
+      return line.kind === f;
+    }
+    function renderLogLine(line) {
+      if (!logMatchesFilter(line)) return;
+      const t = (line.at || "").slice(11, 19);
+      let text;
+      if (line.kind === "http") {
+        text = `HTTP ${line.method} ${line.path} → ${line.status} (${line.durationMs}ms)`;
+      } else if (line.kind === "audit") {
+        const who = line.actor ? ` [${line.actor}]` : "";
+        const wf = line.workflowId ? ` <${line.workflowId}>` : "";
+        const step = line.detail?.step ? ` step=${line.detail.step}` : "";
+        const status = line.detail?.status ? ` status=${line.detail.status}` : "";
+        text = `AGENT ${line.type}${wf}${who}${step}${status}`;
+      } else {
+        text = JSON.stringify(line);
+      }
+      const div = document.createElement("div");
+      div.style.color = logColor(line.level);
+      div.style.whiteSpace = "pre-wrap";
+      div.style.wordBreak = "break-word";
+      div.title = JSON.stringify(line.detail || line, null, 2);
+      div.textContent = `${t}  ${text}`;
+      const box = $("logBox");
+      box.appendChild(div);
+      if ($("logAutoScroll").checked) box.scrollTop = box.scrollHeight;
+    }
+    function startLogStream() {
+      if (logSource || !state.token) return;
+      $("logStatus").textContent = "连接中…";
+      logSource = new EventSource(`/api/logs/stream?token=${encodeURIComponent(state.token)}`);
+      logSource.onopen = () => { $("logStatus").textContent = "● 实时连接"; $("logStatus").style.color = "var(--ok)"; };
+      logSource.onmessage = (ev) => { try { renderLogLine(JSON.parse(ev.data)); } catch {} };
+      logSource.onerror = () => { $("logStatus").textContent = "○ 连接断开（自动重连中）"; $("logStatus").style.color = "var(--err)"; };
+    }
+    function stopLogStream() {
+      if (logSource) { logSource.close(); logSource = null; }
+      $("logStatus").textContent = "未连接";
+      $("logStatus").style.color = "";
+    }
+
+    // ---- 任务板 ----
+    const STATUS_META = {
+      open: { label: "待认领", color: "#38bdf8" },
+      in_progress: { label: "进行中", color: "#f59e0b" },
+      blocked: { label: "阻塞", color: "#ef4444" },
+      done: { label: "已完成", color: "#22c55e" }
+    };
+    function myRoleLabel() {
+      if (state.user?.roleLabel) return state.user.roleLabel;
+      const u = state.users.find((x) => x.role === state.user?.role);
+      return u ? u.roleLabel : state.user?.role || "—";
+    }
+    // 把 ownerRole 统一显示成中文：可能是角色 key（backend_lead）或已是中文标签（研发人员）。
+    function displayRole(r) {
+      if (!r) return "—";
+      return (state.roleLabels && state.roleLabels[r]) || r;
+    }
+    // 认领人角色须匹配任务负责角色；ownerRole 可能是角色 key 或中文标签，两者都认。
+    function canClaimRole(ownerRole) {
+      if (!ownerRole) return true;
+      return ownerRole === state.user?.role || ownerRole === myRoleLabel();
+    }
+    // 记忆库：全部长期记忆 + 本人有权访问的短期记忆（空查询走可见性过滤）。
+    async function loadGlobalMem() {
+      const list = $("memLibList");
+      list.textContent = "加载中…";
+      try {
+        const { memories } = await api("POST", "/api/memory/search", { query: "", limit: 300 });
+        const longTerm = memories.filter((m) => m.scope === "global" || !m.chainId);
+        const shortTerm = memories.filter((m) => !(m.scope === "global" || !m.chainId));
+        list.innerHTML =
+          `<strong style="font-size:12px;">🧠 长期记忆（全公司共享，${longTerm.length}）</strong>` +
+          (longTerm.length ? longTerm.map(memCardHtml).join("") : '<div class="hint">（暂无，可在上方录入）</div>') +
+          `<strong style="font-size:12px;">📒 短期记忆（你参与的项目，${shortTerm.length}）</strong>` +
+          (shortTerm.length ? shortTerm.map(memCardHtml).join("") : '<div class="hint">（你尚未参与任何有短期记忆的项目）</div>');
+      } catch (e) { list.textContent = "加载失败：" + e.message; }
+    }
+    async function addGlobalMem() {
+      const ta = $("globalMemInput");
+      const content = ta.value.trim();
+      if (!content) return;
+      try {
+        await api("POST", "/api/memory/global", { content, tags: parseTags($("globalMemTags").value) });
+        ta.value = "";
+        $("globalMemTags").value = "";
+        await loadGlobalMem();
+      } catch (e) { alert("录入失败：" + e.message); }
+    }
+
+    // 项目参与者：展开列表 + 添加参与者（可跨组）。
+    async function showMembers(projectName, container) {
+      if (container.dataset.open === "1") { container.innerHTML = ""; container.dataset.open = "0"; return; }
+      container.dataset.open = "1";
+      await renderMembers(projectName, container);
+    }
+    async function renderMembers(projectName, container) {
+      container.innerHTML = "加载参与者…";
+      try {
+        const { members } = await api("GET", `/api/projects/${encodeURIComponent(projectName)}/members`);
+        const list = members.length
+          ? members.map((m) => `<span class="tag">${m.displayName || m.username}（${state.roleLabels[m.role] || m.role}${m.groupName ? "·" + m.groupName : ""}）</span>`).join(" ")
+          : "（暂无参与者）";
+        const allUsers = state.users.map((u) => `<option value="${u.username}">`).join("");
+        container.innerHTML = `<div style="border:1px dashed var(--line); border-radius:8px; padding:8px;">
+          <div class="hint">👥 项目参与者（仅参与者可读/改/传短期记忆，可跨组）：</div>
+          <div style="margin:6px 0;">${list}</div>
+          <div class="row">
+            <input type="text" class="addMemberInput" list="allUsersDL" placeholder="输入账号添加参与者，例 engineer_b1（乙组）" style="flex:1;" />
+            <datalist id="allUsersDL">${allUsers}</datalist>
+            <button class="primary addMemberBtn">添加参与者</button>
+          </div>
+        </div>`;
+        container.querySelector(".addMemberBtn").onclick = async () => {
+          const username = container.querySelector(".addMemberInput").value.trim();
+          if (!username) return;
+          try {
+            await api("POST", `/api/projects/${encodeURIComponent(projectName)}/members`, { username });
+            await renderMembers(projectName, container);
+          } catch (e) { alert("添加失败：" + e.message); }
+        };
+      } catch (e) {
+        container.innerHTML = `<div class="hint">${e.code === "NOT_PROJECT_MEMBER" ? "你不是该项目参与者，无法查看/管理参与者。" : "加载失败：" + e.message}</div>`;
+      }
+    }
+
+    async function loadTasks() {
+      const board = $("taskBoard");
+      board.textContent = "加载中…";
+      try {
+        const { tasks } = await api("GET", "/api/tasks");
+        renderTasks(tasks);
+      } catch (e) {
+        board.textContent = "加载失败：" + e.message;
+      }
+    }
+    // 计算任务依赖状态：前置任务是否都已完成。
+    function dependencyState(t) {
+      const deps = Array.isArray(t.dependsOn) ? t.dependsOn : [];
+      const unmet = [];
+      for (const id of deps) {
+        const dep = state.tasksById[id];
+        if (!dep || dep.status !== "done") unmet.push(dep ? dep.title : id);
+      }
+      return { hasDeps: deps.length > 0, locked: unmet.length > 0, unmet };
+    }
+    // 判断某测试任务是否为其链中最新一轮（用于显示"加轮"按钮）。
+    function isLatestTestOfChain(t) {
+      if (t.stage !== "test" || !t.chainId) return false;
+      let maxRound = 0;
+      for (const id in state.tasksById) {
+        const x = state.tasksById[id];
+        if (x.chainId === t.chainId && x.stage === "test") maxRound = Math.max(maxRound, x.round || 0);
+      }
+      return (t.round || 0) === maxRound;
+    }
+    function taskButtons(t, mine, dep, iCompleted) {
+      let btns = "";
+      if (t.status === "open") {
+        if (dep.locked) {
+          btns = `<span class="hint">🔒 待前置完成：${dep.unmet.join("、")}</span>`;
+        } else {
+          btns = canClaimRole(t.ownerRole)
+            ? `<button class="primary" data-act="claim" data-id="${t.taskId}">认领并开始</button>`
+            : `<span class="hint">仅「${displayRole(t.ownerRole)}」可认领，你（${myRoleLabel()}）无法认领</span>`;
+        }
+      } else if (t.status === "in_progress") {
+        if (mine && iCompleted) {
+          const pending = (t.assignees || []).filter((a) => !a.completed).length;
+          btns = `<span class="hint">✓ 你已标记完成，等待其余 ${pending} 位认领人</span> <button class="ghost" data-act="release" data-id="${t.taskId}">释放</button>`;
+        } else if (mine) {
+          btns = `<button class="primary" data-act="complete" data-id="${t.taskId}">标记完成</button> <button class="ghost" data-act="release" data-id="${t.taskId}">释放</button>`;
+        } else if (canClaimRole(t.ownerRole)) {
+          btns = `<button class="ghost" data-act="claim" data-id="${t.taskId}">也来认领</button>`; // 多人协作
+        }
+      } else if (t.status === "blocked") {
+        btns = canClaimRole(t.ownerRole)
+          ? `<button class="primary" data-act="unblock" data-id="${t.taskId}">解除阻塞</button>`
+          : `<span class="hint">阻塞中，仅「${displayRole(t.ownerRole)}」可解除</span>`;
+      }
+      // 链上最新一轮测试：允许"测试没过，再加一轮研发→测试"。
+      if (isLatestTestOfChain(t)) {
+        btns += ` <button class="ghost" data-act="add-round" data-id="${t.taskId}">➕ 加一轮研发→测试</button>`;
+      }
+      return btns;
+    }
+    function renderCard(t, me) {
+      const dep = dependencyState(t);
+      const locked = t.status === "open" && dep.locked;
+      const meta = locked
+        ? { label: "🔒 待前置", color: "#64748b" }
+        : (STATUS_META[t.status] || { label: t.status, color: "#94a3b8" });
+      const assignees = Array.isArray(t.assignees) ? t.assignees : [];
+      const mine = assignees.some((a) => a.userId === me);
+      const iCompleted = assignees.some((a) => a.userId === me && a.completed);
+      const card = document.createElement("div");
+      card.style.cssText = `border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:10px; background:var(--panel); ${locked ? "opacity:.6;" : ""}`;
+      const doneCount = assignees.filter((a) => a.completed).length;
+      const assignee = assignees.length
+        ? `认领人（已完成 ${doneCount}/${assignees.length}）：${assignees.map((a) => `${a.completed ? "✅" : "⏳"}${a.displayName || a.username}${displayRole(a.role) ? "·" + displayRole(a.role) : ""}`).join("、")}`
+        : "尚未认领";
+      const prereq = dep.hasDeps ? `<br>前置：${dep.unmet.length ? dep.unmet.join("、") + "（待完成）" : "已全部完成"}` : "";
+      const memBtn = t.chainId ? ` <button class="ghost" data-mem="${t.chainId}" data-memtitle="${(t.title || "").replace(/"/g, "&quot;")}" data-memtask="${t.taskId}">📝 记忆</button>` : "";
+      card.innerHTML = `
+        <div class="row" style="justify-content:space-between;">
+          <strong>${t.title || t.taskId}</strong>
+          <span class="tag" style="color:${meta.color}; border-color:${meta.color};">${meta.label}</span>
+        </div>
+        <div class="hint" style="margin-top:6px;">
+          负责角色：${displayRole(t.ownerRole)} · 优先级：${t.priority || "—"} · 截止：${t.dueDate || "—"}<br>
+          ${assignee}${prereq}
+        </div>
+        <div class="row" style="margin-top:10px;">${taskButtons(t, mine, dep, iCompleted)}${memBtn}</div>
+        <div class="memBox"></div>`;
+      return card;
+    }
+    function renderTasks(tasks) {
+      $("taskWhoami").textContent = `当前：${state.user?.groupName ? "【" + state.user.groupName + "】 " : ""}${myRoleLabel()}`;
+      // 依赖查找表（基于全部任务，用于判断前置是否完成）。
+      state.tasksById = {};
+      tasks.forEach((t) => { state.tasksById[t.taskId] = t; });
+      const f = $("taskFilter").value;
+      const me = state.user?.userId;
+      let list = tasks;
+      if (f === "claimable-mine") list = tasks.filter((t) => t.status === "open" && canClaimRole(t.ownerRole));
+      else if (f === "claimable") list = tasks.filter((t) => t.status === "open");
+      else if (f === "mine") list = tasks.filter((t) => (t.assignees || []).some((a) => a.userId === me));
+      else if (f === "active") list = tasks.filter((t) => t.status !== "done");
+      else if (f === "done") list = tasks.filter((t) => t.status === "done");
+      $("taskCount").textContent = `共 ${list.length} 条`;
+      const board = $("taskBoard");
+      board.innerHTML = "";
+      if (!list.length) { board.textContent = "（没有符合条件的任务）"; return; }
+
+      // 每个项目的整体完成度（基于全部任务，不受筛选影响）。
+      const projectStats = {};
+      for (const t of tasks) {
+        const p = t.projectName || "（未分配项目）";
+        const s = (projectStats[p] = projectStats[p] || { total: 0, done: 0 });
+        s.total++;
+        if (t.status === "done") s.done++;
+      }
+
+      // 按项目分组渲染：每个项目用一个框框起来。
+      const groups = {};
+      const order = [];
+      for (const t of list) {
+        const p = t.projectName || "（未分配项目）";
+        if (!groups[p]) { groups[p] = []; order.push(p); }
+        groups[p].push(t);
+      }
+      // 组内按 sequence 排序，体现任务链的先后顺序。
+      for (const p of order) {
+        groups[p].sort((a, b) => (a.sequence ?? 999) - (b.sequence ?? 999));
+      }
+
+      for (const proj of order) {
+        const stat = projectStats[proj];
+        const allDone = stat.done === stat.total;
+        const box = document.createElement("div");
+        box.style.cssText = `border:2px solid ${allDone ? "var(--ok)" : "var(--line)"}; border-radius:14px; padding:14px; margin-bottom:18px; background:rgba(255,255,255,0.02);`;
+        const summaryColor = allDone ? "var(--ok)" : "var(--accent)";
+        box.innerHTML = `
+          <div class="row" style="justify-content:space-between; margin-bottom:10px; flex-wrap:wrap;">
+            <strong style="font-size:15px;">📁 ${proj}</strong>
+            <span style="display:flex; gap:8px; align-items:center;">
+              <button class="ghost" data-members="${encodeURIComponent(proj)}">👥 参与者</button>
+              <span class="tag" style="color:${summaryColor}; border-color:${summaryColor};">完成 ${stat.done}/${stat.total}${allDone ? " · ✅ 项目已完成" : ""}</span>
+            </span>
+          </div>
+          <div class="memberBox" style="margin-bottom:8px;"></div>`;
+        for (const t of groups[proj]) box.appendChild(renderCard(t, me));
+        board.appendChild(box);
+      }
+      board.querySelectorAll("button[data-members]").forEach((btn) => {
+        const memberBox = btn.closest(".row").parentElement.querySelector(".memberBox");
+        btn.onclick = () => showMembers(decodeURIComponent(btn.dataset.members), memberBox);
+      });
+
+      board.querySelectorAll("button[data-act]").forEach((btn) => {
+        btn.onclick = () => taskAction(btn.dataset.act, btn.dataset.id);
+      });
+      board.querySelectorAll("button[data-mem]").forEach((btn) => {
+        // 按钮 → 所在的 .row → 卡片 → .memBox
+        const memBox = btn.parentElement.parentElement.querySelector(".memBox");
+        btn.onclick = () => showMemory(btn.dataset.mem, btn.dataset.memtitle, btn.dataset.memtask, memBox);
+      });
+    }
+    async function taskAction(action, taskId) {
+      let body;
+      if (action === "complete") {
+        const note = prompt("完成备注（可选，回车跳过）——测试可写发现的 bug、研发可写修复说明；会进入这条链的记忆，供后续研发/测试借鉴：", "");
+        if (note === null) return; // 用户取消
+        body = { note };
+      }
+      try {
+        await api("POST", `/api/tasks/${encodeURIComponent(taskId)}/${action}`, body);
+        await loadTasks();
+      } catch (e) {
+        alert(`操作失败：${e.message}` + (e.details ? "\n" + JSON.stringify(e.details) : ""));
+      }
+    }
+
+    // 展开某条链的记忆：短期（本链交接日志）+ 长期（跨链相似历史经验）+ 追加记忆输入框。
+    async function showMemory(chainId, title, taskId, container) {
+      if (container.dataset.open === "1") { container.innerHTML = ""; container.dataset.open = "0"; return; }
+      container.dataset.open = "1";
+      await renderMemory(chainId, title, taskId, container);
+    }
+    async function renderMemory(chainId, title, taskId, container) {
+      // 固定的输入区 + 可单独刷新的列表容器（提交某框只清该框、不动另一框草稿）。
+      container.innerHTML = `<div style="border-top:1px dashed var(--line); margin-top:10px; padding-top:8px;">
+        <div class="memLists">加载记忆中…</div>
+        <div style="margin-top:8px;">
+          <label style="font-size:12px;">📒 本任务/本链记忆（短期）</label>
+          <div style="display:flex; gap:8px; align-items:flex-start;">
+            <textarea class="memWork" placeholder="我在本任务做了哪些工作（如：实现了 token 自动刷新与建单台账）" style="flex:1; min-height:40px;"></textarea>
+            <input type="text" class="memWorkTags" placeholder="工作标签（可选）" style="width:150px;" />
+            <button class="primary memWorkAdd">添加</button>
+          </div>
+          <div style="display:flex; gap:8px; align-items:flex-start; margin-top:6px;">
+            <textarea class="memAdvice" placeholder="给后续/其他人的建议（如：并发下注意按 event_id 去重，避免重复建单）" style="flex:1; min-height:40px;"></textarea>
+            <input type="text" class="memAdviceTags" placeholder="建议标签（可选）" style="width:150px;" />
+            <button class="primary memAdviceAdd">添加</button>
+          </div>
+          <div class="hint" style="margin-top:4px;">工作、建议各自一个「添加」，分别生成一条记忆，互不影响；标签空格/逗号分隔，与自动标签去重、手动权重更高。</div>
+        </div>
+        <div style="margin-top:10px;">
+          <label style="font-size:12px;">🧠 录入全局经验（长期·组织级，不挂本任务，所有需求都会借鉴）</label>
+          <textarea class="memGlobalInput" placeholder="把这里的教训上升为组织级经验，例：本公司所有支付/扣费需求必须做幂等" style="min-height:44px;"></textarea>
+          <input type="text" class="memGlobalTags" placeholder="手动标签（可选，空格/逗号分隔）" style="margin-top:6px;" />
+          <button class="ghost memGlobalAdd" style="margin-top:6px;">录入全局经验</button>
+        </div>
+      </div>`;
+      const workEl = container.querySelector(".memWork");
+      const adviceEl = container.querySelector(".memAdvice");
+      const workTagsEl = container.querySelector(".memWorkTags");
+      const adviceTagsEl = container.querySelector(".memAdviceTags");
+      const listsEl = container.querySelector(".memLists");
+      const myname = state.user?.username;
+      let stmMemories = [];
+
+      // 只刷新列表，不触碰输入区草稿。
+      async function refreshMemLists() {
+        let stm = { memories: [] }, gated = false;
+        try {
+          stm = await api("GET", `/api/chains/${encodeURIComponent(chainId)}/memory`);
+        } catch (e) {
+          if (e.code === "NOT_PROJECT_MEMBER") gated = true; else { listsEl.innerHTML = `<div class="hint">记忆加载失败：${e.message}</div>`; return; }
+        }
+        let ltm = { memories: [] };
+        try { ltm = await api("POST", "/api/memory/recall", { query: title, excludeChainId: chainId, limit: 5 }); } catch {}
+        stmMemories = stm.memories;
+        const fmt = (m) => {
+          const own = m.authorUsername && m.authorUsername === myname;
+          const ctrl = own ? ` <a href="#" data-memedit="${m.memoryId}" style="color:var(--accent);">编辑</a> <a href="#" data-memdel="${m.memoryId}" style="color:var(--err);">删除</a>` : "";
+          return `<div class="memEntry" data-memid="${m.memoryId}"><div class="hint" style="margin:4px 0;">[${m.kind}] ${m.stage || ""}${m.round ? "轮" + m.round : ""} @${m.authorUsername || m.authorRole || "?"}：${m.content}${ctrl}</div>${tagsHtml(m)}</div>`;
+        };
+        const stmHtml = gated
+          ? '<div class="hint">🔒 你不是该项目参与者，无法查看短期记忆。认领本项目任务、或由参与者把你加入「👥 参与者」即可访问。</div>'
+          : (stm.memories.length ? stm.memories.map(fmt).join("") : '<div class="hint">（本链暂无记忆，在下方输入即可积累）</div>');
+        const ltmHtml = ltm.memories.length ? ltm.memories.map((m) => `<div class="hint" style="margin:4px 0;">[${m.kind}] ${m.taskTitle || ""}：${m.content}</div>`).join("") : '<div class="hint">（暂无相似历史经验）</div>';
+        listsEl.innerHTML = `<strong style="font-size:12px;">📒 本链交接记忆（短期）</strong>${stmHtml}<strong style="font-size:12px;">🧠 相似历史经验（长期·跨链）</strong>${ltmHtml}`;
+        if (!gated) bindEditDelete();
+      }
+
+      function bindEditDelete() {
+        listsEl.querySelectorAll("[data-memdel]").forEach((aEl) => {
+          aEl.onclick = async (e) => {
+            e.preventDefault();
+            if (!confirm("确定删除这条记忆？")) return;
+            try { await api("DELETE", `/api/memory/${encodeURIComponent(aEl.dataset.memdel)}`); await refreshMemLists(); }
+            catch (err) { alert("删除失败：" + err.message); }
+          };
+        });
+        listsEl.querySelectorAll("[data-memedit]").forEach((aEl) => {
+          aEl.onclick = (e) => {
+            e.preventDefault();
+            const m = stmMemories.find((x) => x.memoryId === aEl.dataset.memedit);
+            if (!m) return;
+            const entry = aEl.closest(".memEntry");
+            const hasWA = m.work || m.advice;
+            entry.innerHTML = hasWA
+              ? `<textarea class="ew" style="width:100%;" placeholder="工作">${m.work || ""}</textarea>
+                 <textarea class="ea" style="width:100%; margin-top:4px;" placeholder="建议">${m.advice || ""}</textarea>
+                 <input class="et" style="width:100%; margin-top:4px;" placeholder="手动标签" value="${(m.manualTags || []).join(" ")}">
+                 <div style="margin-top:4px;"><button class="primary es">保存</button> <button class="ghost ecn">取消</button></div>`
+              : `<textarea class="ec_content" style="width:100%;">${m.content || ""}</textarea>
+                 <input class="et" style="width:100%; margin-top:4px;" placeholder="手动标签" value="${(m.manualTags || []).join(" ")}">
+                 <div style="margin-top:4px;"><button class="primary es">保存</button> <button class="ghost ecn">取消</button></div>`;
+            entry.querySelector(".es").onclick = async () => {
+              const payload = { tags: parseTags(entry.querySelector(".et").value) };
+              if (hasWA) { payload.work = entry.querySelector(".ew").value.trim(); payload.advice = entry.querySelector(".ea").value.trim(); }
+              else { payload.content = entry.querySelector(".ec_content").value.trim(); }
+              try { await api("PATCH", `/api/memory/${encodeURIComponent(m.memoryId)}`, payload); await refreshMemLists(); }
+              catch (err) { alert("保存失败：" + err.message); }
+            };
+            entry.querySelector(".ecn").onclick = () => refreshMemLists();
+          };
+        });
+      }
+
+      container.querySelector(".memWorkAdd").onclick = async () => {
+        const work = workEl.value.trim();
+        if (!work) return;
+        try {
+          await api("POST", `/api/tasks/${encodeURIComponent(taskId)}/note`, { work, tags: parseTags(workTagsEl.value) });
+          workEl.value = ""; workTagsEl.value = "";   // 只清工作框，保留建议草稿
+          await refreshMemLists();
+        } catch (e) { alert("添加失败：" + e.message); }
+      };
+      container.querySelector(".memAdviceAdd").onclick = async () => {
+        const advice = adviceEl.value.trim();
+        if (!advice) return;
+        try {
+          await api("POST", `/api/tasks/${encodeURIComponent(taskId)}/note`, { advice, tags: parseTags(adviceTagsEl.value) });
+          adviceEl.value = ""; adviceTagsEl.value = "";   // 只清建议框，保留工作草稿
+          await refreshMemLists();
+        } catch (e) { alert("添加失败：" + e.message); }
+      };
+      const tg = container.querySelector(".memGlobalInput");
+      const gTagsEl = container.querySelector(".memGlobalTags");
+      container.querySelector(".memGlobalAdd").onclick = async () => {
+        const content = tg.value.trim();
+        if (!content) return;
+        try {
+          await api("POST", "/api/memory/global", { content, tags: parseTags(gTagsEl.value) });
+          tg.value = ""; gTagsEl.value = "";
+          await refreshMemLists();
+        } catch (e) { alert("录入失败：" + e.message); }
+      };
+
+      await refreshMemLists();
+    }
+    async function load(path, boxId) {
+      $(boxId).textContent = "加载中…";
+      try { $(boxId).textContent = JSON.stringify(await api("GET", path), null, 2); }
+      catch (e) { $(boxId).textContent = "失败：" + e.message; }
+    }
+    async function searchKnowledge() {
+      const q = $("kbQuery").value.trim();
+      if (!q) return;
+      $("kbBox").textContent = "检索中…";
+      try { $("kbBox").textContent = JSON.stringify(await api("POST", "/api/rag/query", { query: q, limit: 5 }), null, 2); }
+      catch (e) { $("kbBox").textContent = "失败：" + e.message; }
+    }
+
+    // 记忆卡片（记忆查询 / 记忆库共用）。
+    function memCardHtml(m) {
+      const isGlobal = m.scope === "global" || !m.chainId;
+      const src = isGlobal
+        ? `<span class="tag" style="color:var(--ok); border-color:var(--ok);">🧠 长期·全局经验</span>`
+        : `<span class="tag" style="color:var(--accent); border-color:var(--accent);">📒 短期·${m.projectName || ""}</span>`;
+      const meta = isGlobal ? "" : `<div class="hint">链：${(m.chainId || "").split("::").slice(1).join("") || m.chainId} · ${m.taskTitle || ""} · ${m.stage || ""}${m.round ? "轮" + m.round : ""} · @${m.authorUsername || m.authorRole || "?"}</div>`;
+      const work = m.work ? `<div class="hint">🛠 工作：${m.work}</div>` : "";
+      const advice = m.advice ? `<div class="hint">💡 建议：${m.advice}</div>` : "";
+      const body = (!m.work && !m.advice) ? `<div class="hint">${m.content}</div>` : "";
+      return `<div style="border:1px solid var(--line); border-radius:10px; padding:12px; margin-bottom:10px; background:var(--panel);">
+        <div class="row" style="justify-content:space-between;"><strong style="font-size:13px;">[${m.kind}]</strong>${src}</div>
+        ${work}${advice}${body}${meta}${tagsHtml(m)}</div>`;
+    }
+
+    async function searchMemoryTab() {
+      const q = $("memQuery").value.trim();
+      const box = $("memSearchBox");
+      box.textContent = "查询中…";
+      try {
+        const { memories } = await api("POST", "/api/memory/search", { query: q, limit: 40 });
+        box.innerHTML = memories.length ? memories.map(memCardHtml).join("") : "（没有匹配的记忆）";
+      } catch (e) { box.textContent = "查询失败：" + e.message; }
+    }
+
+    async function searchCode() {
+      const q = $("codeQuery").value.trim();
+      if (!q) return;
+      $("codeTagsLine").textContent = "";
+      $("codeBox").textContent = "检索中…（Agent 正在按标签匹配代码）";
+      try {
+        const r = await api("POST", "/api/code/search", { query: q, limit: 8 });
+        $("codeTagsLine").textContent = (r.selectedTags && r.selectedTags.length)
+          ? `Agent 选中的标签：${r.selectedTags.join("、")}`
+          : "（按关键词匹配）";
+        if (!r.results.length) { $("codeBox").textContent = "（没有匹配的代码模块）"; return; }
+        $("codeBox").innerHTML = "";
+        for (const m of r.results) {
+          const card = document.createElement("div");
+          card.style.cssText = "border:1px solid var(--line); border-radius:10px; padding:14px; margin-bottom:10px; background:var(--panel);";
+          const exps = m.exports.map((e) =>
+            `<div class="hint" style="margin-left:12px;">→ <span style="color:var(--accent);">${m.path}:${e.line}</span>　${e.kind} <strong>${e.name}</strong></div>`
+          ).join("");
+          card.innerHTML = `
+            <div class="row" style="justify-content:space-between;">
+              <strong>${m.path}</strong>
+              <span class="tag">${(m.matchedTags && m.matchedTags.length ? m.matchedTags : m.tags).slice(0,5).join(" / ")}</span>
+            </div>
+            ${m.description ? `<div class="hint" style="margin-top:4px;">${m.description}</div>` : ""}
+            <div style="margin-top:8px;">接口：</div>${exps}`;
+          $("codeBox").appendChild(card);
+        }
+      } catch (e) {
+        $("codeBox").textContent = "失败：" + e.message;
+      }
+    }
+
+    $("loginBtn").onclick = login;
+    $("logoutBtn").onclick = logout;
+    $("runBtn").onclick = run;
+    $("fillDemoBtn").onclick = fillDemo;
+    $("kbBtn").onclick = searchKnowledge;
+    $("codeBtn").onclick = searchCode;
+    $("codeQuery").addEventListener("keydown", (e) => { if (e.key === "Enter") searchCode(); });
+    $("memSearchBtn").onclick = searchMemoryTab;
+    $("memQuery").addEventListener("keydown", (e) => { if (e.key === "Enter") searchMemoryTab(); });
+    $("logClearBtn").onclick = () => { $("logBox").innerHTML = ""; };
+    $("taskRefreshBtn").onclick = loadTasks;
+    $("taskFilter").onchange = loadTasks;
+    $("globalMemAdd").onclick = addGlobalMem;
+    document.querySelectorAll("#tabs button").forEach((b) => b.onclick = () => switchTab(b.dataset.tab));
+    boot().catch((e) => { $("loginMsg").textContent = "初始化失败：" + e.message; });
+  </script>
+</body>
+</html>
